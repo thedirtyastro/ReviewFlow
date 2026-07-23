@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum BusinessStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  BUSINESS_ADMIN
+}
+
+model Business {
+  id                    String         @id @default(uuid())
+  slug                  String         @unique
+  name                  String
+  status                BusinessStatus @default(TRIAL)
+  tagline               String?
+  logoUrl               String?        @map("logo_url")
+  coverUrl              String?        @map("cover_url")
+  address               String?
+  phone                 String?
+  whatsapp              String?
+  websiteUrl            String?        @map("website_url")
+  googleReviewUrl       String?        @map("google_review_url")
+  googlePlaceId         String?        @map("google_place_id")
+  contactEmail          String?        @map("contact_email")
+  hoursJson             String?        @map("hours_json")
+  brandPrimary          String         @default("#1A73E8") @map("brand_primary")
+  brandAccent           String         @default("#F5B301") @map("brand_accent")
+  googleRating          Float          @default(0) @map("google_rating")
+  googleReviewsCount    Int            @default(0) @map("google_reviews_count")
+  positiveThreshold     Int            @default(4) @map("positive_threshold")
+  gaMeasurementId       String?        @map("ga_measurement_id")
+  metaPixelId           String?        @map("meta_pixel_id")
+  clarityId             String?        @map("clarity_id")
+  createdBySuperAdminId String?        @map("created_by_super_admin_id")
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+
+  adminUsers      AdminUser[]
+  categories      Category[]
+  feedback        Feedback[]
+  analyticsEvents AnalyticsEvent[]
+  emailLogs       EmailLog[]
+
+  @@map("businesses")
+}
+
+model AdminUser {
+  id                    String    @id @default(uuid())
+  businessId            String?   @map("business_id")
+  email                 String    @unique
+  name                  String?
+  passwordHash          String    @map("password_hash")
+  role                  AdminRole @default(BUSINESS_ADMIN)
+  mustResetPassword     Boolean   @default(false) @map("must_reset_password")
+  inviteToken           String?   @unique @map("invite_token")
+  inviteTokenExpiresAt  DateTime? @map("invite_token_expires_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  lastLoginAt           DateTime? @map("last_login_at")
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@map("admin_users")
+}
+
+model Category {
+  id         String @id @default(uuid())
+  businessId String @map("business_id")
+  name       String
+  slug       String
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("categories")
+}
+
+model Feedback {
+  id             String   @id @default(uuid())
+  businessId     String   @map("business_id")
+  rating         Int
+  name           String?
+  email          String?
+  phone          String?
+  comment        String?
+  category       String?
+  sentiment      String?
+  sentimentScore Float    @default(0) @map("sentiment_score")
+  keywords       String?
+  isSpam         Boolean  @default(false) @map("is_spam")
+  isDuplicate    Boolean  @default(false) @map("is_duplicate")
+  status         String   @default("new")
+  ipHash         String?  @map("ip_hash")
+  userAgent      String?  @map("user_agent")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([businessId, rating])
+  @@index([businessId, status])
+  @@map("feedback")
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(uuid())
+  businessId String   @map("business_id")
+  type       String
+  rating     Int?
+  sessionId  String?  @map("session_id")
+  path       String?
+  ipHash     String?  @map("ip_hash")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, type, createdAt(sort: Desc)])
+  @@map("analytics_events")
+}
+
+model EmailLog {
+  id         String   @id @default(uuid())
+  businessId String   @map("business_id")
+  feedbackId String?  @map("feedback_id")
+  toEmail    String   @map("to_email")
+  subject    String
+  provider   String   @default("resend")
+  status     String
+  error      String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt(sort: Desc)])
+  @@map("email_logs")
+}
