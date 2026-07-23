@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Only enable standalone for production Docker builds (set via env var)
+  ...(process.env.STANDALONE === "true" && { output: "standalone" }),
   images: {
-    // Allow images from the public folder and common CDNs
     remotePatterns: [],
   },
 };
