@@ -15,8 +15,7 @@ businesses. Built with Next.js 15, PostgreSQL (via Prisma), and Tailwind CSS 4.
 | Styling | Tailwind CSS 4 |
 | Auth | JWT (HS256) via `jose` library, httpOnly cookies |
 | Email | Resend API |
-| UI | React 19, Framer Motion, Radix primitives |
-| Charts | Recharts |
+| UI | React 19, Framer Motion |
 | Hosting | Vercel / Docker / any Node.js host |
 
 ---
@@ -24,43 +23,19 @@ businesses. Built with Next.js 15, PostgreSQL (via Prisma), and Tailwind CSS 4.
 ## Project Structure
 
 ```
-nextjs-app/
-├── prisma/
-│   ├── schema.prisma        # PostgreSQL schema (Prisma)
-│   └── seed.ts              # Database seed script
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx       # Root layout
-│   │   ├── page.tsx         # Landing page (business card + rating)
-│   │   ├── globals.css      # Tailwind + brand tokens
-│   │   ├── review/          # Focused rating page
-│   │   ├── feedback/        # Private feedback form
-│   │   ├── thank-you/       # Success page
-│   │   ├── admin/
-│   │   │   ├── login/       # Admin authentication
-│   │   │   ├── page.tsx     # Dashboard
-│   │   │   ├── analytics/   # Charts & insights
-│   │   │   └── settings/    # Business settings
-│   │   ├── actions/
-│   │   │   ├── public.ts    # Server Actions (getBusiness, trackEvent, submitFeedback)
-│   │   │   └── admin.ts     # Server Actions (login, dashboard, feedback, settings)
-│   │   ├── sitemap.ts       # SEO
-│   │   └── robots.ts        # SEO
-│   ├── components/rf/       # All ReviewFlow UI components
-│   ├── lib/
-│   │   ├── db.ts            # Prisma client singleton
-│   │   ├── auth.ts          # JWT session (jose)
-│   │   ├── email.ts         # Resend integration
-│   │   ├── sentiment.ts     # Rule-based sentiment analysis
-│   │   ├── types.ts         # Shared types
-│   │   └── utils.ts         # Formatting + cn helper
-│   └── middleware.ts        # Security headers
-├── public/assets/           # Business logo + cover
-├── package.json
-├── next.config.ts
-├── tsconfig.json
-├── Dockerfile
-└── .env.example
+prisma/
+  schema.prisma            Database schema
+  migrations/              Database migrations
+  seed.ts                  Demo data and the first Super Admin
+src/app/
+  page.tsx                 Landing page
+  b/[businessSlug]/        Public pages for each business: rating, review, feedback, thank you
+  admin/                   Business dashboard, analytics, settings and login
+  super-admin/             Company list, new company and company details
+  actions/                 Server Actions: public, admin and superadmin
+src/components/rf/         ReviewFlow interface components
+src/lib/                   Database, sessions, email, sentiment and helpers
+src/middleware.ts          Security headers and session checks
 ```
 
 ---
@@ -75,7 +50,8 @@ nextjs-app/
 ### 1. Install dependencies
 
 ```bash
-cd nextjs-app
+git clone https://github.com/thedirtyastro/ReviewFlow.git
+cd ReviewFlow
 npm install
 ```
 
@@ -85,12 +61,12 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` with your PostgreSQL connection string and secrets.
+Edit `.env` with your PostgreSQL connection string and secrets. Always set your own `JWT_SECRET`, `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`; the sample values are public.
 
 ### 3. Set up the database
 
 ```bash
-npx prisma migrate dev --name init
+npm run db:migrate
 npm run db:seed
 ```
 
@@ -102,7 +78,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-**Default admin:** `admin@reviewflow.ai` / `ReviewFlow!2026`
+Sign in at `/super-admin/login` with the Super Admin details from your `.env` file. From there you can add companies and invite their admins, who sign in at `/admin/login`. The seed script also adds demo businesses.
 
 ---
 
@@ -128,6 +104,8 @@ npm run db:studio     # Open Prisma Studio GUI
 4. Vercel auto-detects Next.js and deploys
 
 ### Docker
+
+The Dockerfile copies a standalone build, so add `ENV STANDALONE=true` before its build step first.
 
 ```bash
 docker build -t reviewflow-ai .
